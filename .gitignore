@@ -1,0 +1,11 @@
+[Bb]in/
+[Oo]bj/
+*.db
+*.db-journal
+*.user
+.vs/
+.idea/
+.vscode/
+*.suo
+*.userossc
+*.sln.docstates

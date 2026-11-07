@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="RedeAbrigo.Views.CheckInPage"
+             Title="Novo Check-in"
+             BackgroundColor="White">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="30" Spacing="20">
+            
+            <Label Text="Cadastro de Cidadão" 
+                   FontSize="24" 
+                   FontAttributes="Bold" 
+                   TextColor="#2D3748"
+                   HorizontalOptions="Center"/>
+
+            <!-- Formulário -->
+            <VerticalStackLayout Spacing="15">
+                
+                <VerticalStackLayout Spacing="5">
+                    <Label Text="Nome Completo" FontSize="14" TextColor="#718096"/>
+                    <Entry x:Name="FullNameEntry" Placeholder="Digite o nome completo" 
+                           BackgroundColor="#F7FAFC" HeightRequest="50"/>
+                </VerticalStackLayout>
+
+                <VerticalStackLayout Spacing="5">
+                    <Label Text="CPF / RG" FontSize="14" TextColor="#718096"/>
+                    <Entry x:Name="DocumentEntry" Placeholder="000.000.000-00" 
+                           Keyboard="Numeric" BackgroundColor="#F7FAFC" HeightRequest="50"/>
+                </VerticalStackLayout>
+
+                <Grid ColumnDefinitions="*, Auto" ColumnSpacing="10" VerticalOptions="Center">
+                    <Label Grid.Column="0" Text="Chefe da Família?" VerticalOptions="Center" TextColor="#2D3748"/>
+                    <Switch Grid.Column="1" x:Name="IsHeadSwitch" OnColor="#3182CE"/>
+                </Grid>
+
+                <VerticalStackLayout Spacing="5">
+                    <Label Text="Necessidades Especiais" FontSize="14" TextColor="#718096"/>
+                    <Editor x:Name="SpecialNeedsEntry" Placeholder="Ex: Lactante, Idoso, Diabetes..." 
+                            HeightRequest="100" BackgroundColor="#F7FAFC"/>
+                </VerticalStackLayout>
+
+            </VerticalStackLayout>
+
+            <!-- Botões -->
+            <Button Text="CONCLUIR CHECK-IN" 
+                    Clicked="OnConfirmClicked"
+                    BackgroundColor="#3182CE" 
+                    TextColor="White" 
+                    FontAttributes="Bold"
+                    CornerRadius="12" 
+                    HeightRequest="60"
+                    Margin="0,20,0,0"/>
+
+            <Button Text="Cancelar" 
+                    Clicked="OnCancelClicked"
+                    BackgroundColor="Transparent" 
+                    TextColor="#E53E3E" 
+                    FontAttributes="Bold"
+                    HeightRequest="50"/>
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
