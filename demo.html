@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RedeAbrigo — Operação do abrigo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body { font-family: Inter, sans-serif; }
+        .tab-on { background: #1d4ed8; color: white; }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen">
+    <p class="bg-amber-100 text-amber-950 text-sm px-4 py-3">Esta tela é a operação de um abrigo de exemplo. O cadastro municipal de abrigos, mantimentos, estoque e apoiadores fica em <a class="font-semibold underline" href="http://localhost:5080/">localhost:5080</a>.</p>
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-40">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center gap-3">
+            <a href="presentation.html" class="flex flex-col items-start">
+                <img src="logo.svg" alt="RedeAbrigo" class="h-8 w-auto shrink-0">
+                <span class="text-xs text-slate-500 mt-0.5" id="shelterLabel"></span>
+            </a>
+            <div class="ml-auto flex items-center gap-2">
+                <a href="admin.html" class="text-xs font-semibold text-blue-700">Gestão</a>
+                <button id="netBtn" type="button" class="text-xs font-bold px-3 py-1.5 rounded-full"></button>
+                <button id="syncBtn" type="button" class="text-xs font-semibold bg-slate-900 text-white px-3 py-1.5 rounded-full">Sincronizar <span id="pendingBadge">0</span></button>
+                <button id="resetBtn" type="button" class="text-xs text-slate-500">Reiniciar</button>
+            </div>
+        </div>
+        <nav class="max-w-6xl mx-auto px-4 pb-3 flex gap-2 overflow-x-auto">
+            <button type="button" data-tab="painel" class="tab px-4 py-2 rounded-full text-sm font-semibold bg-slate-100">Painel</button>
+            <button type="button" data-tab="acolher" class="tab px-4 py-2 rounded-full text-sm font-semibold bg-slate-100">Acolher</button>
+            <button type="button" data-tab="estoque" class="tab px-4 py-2 rounded-full text-sm font-semibold bg-slate-100">Estoque</button>
+            <button type="button" data-tab="cestas" class="tab px-4 py-2 rounded-full text-sm font-semibold bg-slate-100">Cestas</button>
+            <button type="button" data-tab="equipe" class="tab px-4 py-2 rounded-full text-sm font-semibold bg-slate-100">Equipe</button>
+            <button type="button" data-tab="ocorrencias" class="tab px-4 py-2 rounded-full text-sm font-semibold bg-slate-100">Ocorrências</button>
+            <button type="button" data-tab="auditoria" class="tab px-4 py-2 rounded-full text-sm font-semibold bg-slate-100">Auditoria</button>
+        </nav>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 py-5 space-y-4">
+        <section id="view-painel" class="space-y-4"></section>
+        <section id="view-acolher" class="hidden space-y-4">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5">
+                <h1 class="text-xl font-bold">Acolher a família junta</h1>
+                <p class="text-sm text-slate-600 mt-1">Criança, idoso, pessoa com deficiência, gestante e lactante aparecem como prioridade. Se não houver vaga para todo mundo, a família não é dividida.</p>
+                <form id="memberForm" class="grid md:grid-cols-2 gap-3 mt-4">
+                    <label class="text-sm md:col-span-2">Família
+                        <input id="familyName" required class="mt-1 w-full border rounded-xl px-3 py-2 bg-slate-50" placeholder="Família Oliveira">
+                    </label>
+                    <label class="text-sm md:col-span-2">Caminho de saída
+                        <select id="exitPath" class="mt-1 w-full border rounded-xl px-3 py-2 bg-slate-50">
+                            <option>Ainda no abrigo</option>
+                            <option>Casa de parente</option>
+                            <option>Aluguel social</option>
+                            <option>Reparo da própria casa</option>
+                            <option>Sem destino definido</option>
+                        </select>
+                    </label>
+                    <label class="text-sm">Nome da pessoa
+                        <input id="personName" required class="mt-1 w-full border rounded-xl px-3 py-2 bg-slate-50">
+                    </label>
+                    <label class="text-sm">Idade
+                        <input id="personAge" required type="number" min="0" max="120" class="mt-1 w-full border rounded-xl px-3 py-2 bg-slate-50">
+                    </label>
+                    <label class="text-sm md:col-span-2">Documento <span class="text-slate-400">(obrigatório a partir dos 12 anos)</span>
+                        <input id="personDoc" class="mt-1 w-full border rounded-xl px-3 py-2 bg-slate-50" placeholder="CPF ou RG">
+                    </label>
+                    <div class="md:col-span-2 flex flex-wrap gap-4 text-sm">
+                        <label><input id="isPcd" type="checkbox" class="mr-1">Pessoa com deficiência</label>
+                        <label><input id="isPregnant" type="checkbox" class="mr-1">Gestante</label>
+                        <label><input id="isLactating" type="checkbox" class="mr-1">Lactante</label>
+                        <label><input id="isChronic" type="checkbox" class="mr-1">Doença crônica</label>
+                    </div>
+                    <div class="md:col-span-2 flex flex-wrap gap-4 text-sm items-center">
+                        <label><input id="consent" type="checkbox" class="mr-1">Consentimento da família registrado</label>
+                        <label>Pets <input id="petCount" type="number" min="0" value="0" class="ml-1 w-16 border rounded-lg px-2 py-1"></label>
+                        <label><input id="needsAccess" type="checkbox" class="mr-1">Precisa de área acessível</label>
+                    </div>
+                    <button class="md:col-span-2 bg-slate-900 text-white rounded-xl py-3 font-semibold" type="submit">Adicionar pessoa à família</button>
+                </form>
+                <ul id="draftList" class="mt-4 divide-y"></ul>
+                <button id="admitBtn" type="button" class="mt-4 w-full bg-blue-700 text-white rounded-xl py-3 font-semibold">Confirmar acolhimento da família</button>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-5">
+                <h2 class="font-bold">Buscar pessoa</h2>
+                <form id="searchForm" class="mt-3 flex gap-2">
+                    <input id="searchQuery" class="flex-1 border rounded-xl px-3 py-2" placeholder="Nome, família ou documento">
+                    <button class="bg-slate-900 text-white rounded-xl px-4 font-semibold" type="submit">Registrar busca</button>
+                </form>
+                <ul id="searchResults" class="mt-3 text-sm space-y-2"></ul>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-5">
+                <h2 class="font-bold">Famílias no abrigo</h2>
+                <ul id="familyList" class="mt-3 space-y-3"></ul>
+            </div>
+        </section>
+        <section id="view-estoque" class="hidden space-y-4">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5">
+                <h1 class="text-xl font-bold">Entrada e saída pelo código</h1>
+                <p class="text-sm text-slate-600 mt-1">O leitor de código de barras digita neste campo e confirma sozinho. Se o código já estiver no catálogo, o nome entra no estoque sem redigitar.</p>
+                <form id="scanForm" class="grid md:grid-cols-4 gap-3 mt-4 items-end">
+                    <label class="text-sm md:col-span-2">Código de barras
+                        <input id="barcode" class="mt-1 w-full border rounded-xl px-3 py-3 bg-slate-50 font-mono text-lg" placeholder="789..." autocomplete="off">
+                    </label>
+                    <label class="text-sm">Quantidade
+                        <input id="scanQty" type="number" min="1" value="1" class="mt-1 w-full border rounded-xl px-3 py-3 bg-slate-50">
+                    </label>
+                    <div class="flex gap-2">
+                        <button name="way" value="in" class="flex-1 bg-blue-700 text-white rounded-xl py-3 font-semibold" type="submit">Entrar</button>
+                        <button name="way" value="out" class="flex-1 bg-slate-800 text-white rounded-xl py-3 font-semibold" type="submit">Sair</button>
+                    </div>
+                </form>
+                <div class="mt-3 flex gap-2">
+                    <button id="camBtn" type="button" class="text-sm font-semibold border rounded-xl px-4 py-2">Ler com a câmera</button>
+                    <button id="camStop" type="button" class="hidden text-sm text-slate-500">Parar câmera</button>
+                </div>
+                <video id="cam" class="hidden mt-3 w-full max-w-sm rounded-xl bg-black" autoplay playsinline></video>
+                <div id="unknownBox" class="hidden mt-4 border border-amber-200 bg-amber-50 rounded-xl p-4">
+                    <p class="text-sm font-semibold">Este código ainda não tem nome. Cadastre uma vez e, nas próximas leituras, ele entra direto.</p>
+                    <form id="catalogForm" class="grid md:grid-cols-4 gap-2 mt-3">
+                        <input id="newName" required placeholder="Nome do item" class="border rounded-xl px-3 py-2 md:col-span-2">
+                        <input id="newUnit" required placeholder="un, kg, L" class="border rounded-xl px-3 py-2" value="un">
+                        <select id="newCategory" class="border rounded-xl px-3 py-2">
+                            <option>Alimento</option>
+                            <option>Água</option>
+                            <option>Higiene</option>
+                            <option>Dormitório</option>
+                            <option>Saúde</option>
+                        </select>
+                        <button class="md:col-span-4 bg-amber-700 text-white rounded-xl py-2 font-semibold" type="submit">Salvar no catálogo e dar entrada</button>
+                    </form>
+                </div>
+            </div>
+            <div class="grid lg:grid-cols-2 gap-3">
+                <form id="shipmentForm" class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+                    <h2 class="font-bold">Doação a caminho</h2>
+                    <p class="text-sm text-slate-600">O que saiu do doador e ainda não chegou. A chegada só entra no saldo quando alguém confirma.</p>
+                    <label class="text-sm block">Origem<input id="shipOrigin" required class="mt-1 w-full border rounded-xl px-3 py-2" placeholder="Armazém municipal"></label>
+                    <label class="text-sm block">Descrição<input id="shipDescription" required class="mt-1 w-full border rounded-xl px-3 py-2" placeholder="Água potável"></label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <label class="text-sm">Quantidade<input id="shipQty" required type="number" min="1" value="1" class="mt-1 w-full border rounded-xl px-3 py-2"></label>
+                        <label class="text-sm">Código, se já existir<input id="shipBarcode" class="mt-1 w-full border rounded-xl px-3 py-2 font-mono" placeholder="789..."></label>
+                    </div>
+                    <button class="bg-slate-900 text-white rounded-xl px-4 py-2 text-sm font-semibold" type="submit">Registrar saída do doador</button>
+                    <ul id="shipmentList" class="divide-y text-sm"></ul>
+                </form>
+                <form id="lotForm" class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+                    <h2 class="font-bold">Lote e validade</h2>
+                    <label class="text-sm block">Código do item<input id="lotBarcode" required class="mt-1 w-full border rounded-xl px-3 py-2 font-mono" placeholder="789..."></label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <label class="text-sm">Lote<input id="lotCode" required class="mt-1 w-full border rounded-xl px-3 py-2"></label>
+                        <label class="text-sm">Validade<input id="lotExpiry" required type="date" class="mt-1 w-full border rounded-xl px-3 py-2"></label>
+                    </div>
+                    <label class="text-sm block">Quantidade do lote<input id="lotQty" required type="number" min="1" value="1" class="mt-1 w-full border rounded-xl px-3 py-2"></label>
+                    <button class="bg-slate-900 text-white rounded-xl px-4 py-2 text-sm font-semibold" type="submit">Guardar lote</button>
+                    <ul id="lotList" class="divide-y text-sm"></ul>
+                </form>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+                <table class="w-full text-sm">
+                    <thead class="bg-slate-50 text-left text-slate-500">
+                        <tr><th class="p-3">Item</th><th class="p-3">Código</th><th class="p-3">Saldo</th><th class="p-3">Situação</th></tr>
+                    </thead>
+                    <tbody id="stockBody"></tbody>
+                </table>
+            </div>
+        </section>
+        <section id="view-cestas" class="hidden space-y-4">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5">
+                <h1 class="text-xl font-bold">Montar e entregar</h1>
+                <p class="text-sm text-slate-600 mt-1">A cesta e o kit dormitório usam o catálogo. A entrega só acontece se todos os itens existirem no estoque, e a saída fica registrada na auditoria.</p>
+                <form id="kitForm" class="grid md:grid-cols-3 gap-3 mt-4 items-end">
+                    <label class="text-sm">Kit
+                        <select id="kitId" class="mt-1 w-full border rounded-xl px-3 py-2 bg-slate-50"></select>
+                    </label>
+                    <label class="text-sm">Família
+                        <select id="kitFamily" class="mt-1 w-full border rounded-xl px-3 py-2 bg-slate-50"></select>
+                    </label>
+                    <button class="bg-blue-700 text-white rounded-xl py-3 font-semibold" type="submit">Entregar kit</button>
+                </form>
+                <ul id="kitPreview" class="mt-4 text-sm space-y-1"></ul>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-5">
+                <h2 class="font-bold">Entregas</h2>
+                <ul id="deliveryList" class="mt-3 divide-y text-sm"></ul>
+            </div>
+        </section>
+        <section id="view-equipe" class="hidden space-y-4">
+            <form id="teamForm" class="bg-white rounded-2xl border border-slate-200 p-5 grid md:grid-cols-3 gap-3 items-end">
+                <div class="md:col-span-3"><h1 class="text-xl font-bold">Equipe e voluntários</h1><p class="text-sm text-slate-600 mt-1">O plantão fica neste tablet mesmo sem internet.</p></div>
+                <label class="text-sm">Nome<input id="teamName" required class="mt-1 w-full border rounded-xl px-3 py-2"></label>
+                <label class="text-sm">Atuação
+                    <select id="teamRole" class="mt-1 w-full border rounded-xl px-3 py-2">
+                        <option>Triagem</option><option>Estoque</option><option>Saúde</option><option>Coordenação</option>
+                    </select>
+                </label>
+                <button class="bg-slate-900 text-white rounded-xl py-3 font-semibold" type="submit">Incluir na equipe</button>
+            </form>
+            <form id="shiftForm" class="bg-white rounded-2xl border border-slate-200 p-5 grid md:grid-cols-4 gap-3 items-end">
+                <label class="text-sm">Pessoa<select id="shiftMember" class="mt-1 w-full border rounded-xl px-3 py-2"></select></label>
+                <label class="text-sm">Início<input id="shiftStart" required type="datetime-local" class="mt-1 w-full border rounded-xl px-3 py-2"></label>
+                <label class="text-sm">Fim<input id="shiftEnd" required type="datetime-local" class="mt-1 w-full border rounded-xl px-3 py-2"></label>
+                <button class="bg-blue-700 text-white rounded-xl py-3 font-semibold" type="submit">Registrar turno</button>
+            </form>
+            <div class="grid lg:grid-cols-2 gap-3">
+                <div class="bg-white rounded-2xl border border-slate-200 p-5"><h2 class="font-bold">Equipe</h2><ul id="teamList" class="mt-3 divide-y text-sm"></ul></div>
+                <div class="bg-white rounded-2xl border border-slate-200 p-5"><h2 class="font-bold">Turnos</h2><ul id="shiftList" class="mt-3 divide-y text-sm"></ul></div>
+            </div>
+        </section>
+        <section id="view-ocorrencias" class="hidden space-y-4">
+            <form id="occurrenceForm" class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+                <h1 class="text-xl font-bold">Ocorrência do abrigo</h1>
+                <div class="grid md:grid-cols-3 gap-3">
+                    <label class="text-sm">Tipo
+                        <select id="occurrenceKind" class="mt-1 w-full border rounded-xl px-3 py-2">
+                            <option>Manutenção</option><option>Energia</option><option>Banheiro</option><option>Segurança</option><option>Saúde</option>
+                        </select>
+                    </label>
+                    <label class="text-sm md:col-span-2">O que aconteceu<input id="occurrenceText" required class="mt-1 w-full border rounded-xl px-3 py-2"></label>
+                </div>
+                <button class="bg-slate-900 text-white rounded-xl px-4 py-2 font-semibold" type="submit">Registrar ocorrência</button>
+                <ul id="occurrenceList" class="divide-y text-sm"></ul>
+            </form>
+            <form id="referralForm" class="bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+                <h2 class="font-bold">Encaminhamento</h2>
+                <div class="grid md:grid-cols-3 gap-3">
+                    <label class="text-sm">Pessoa<input id="referralPerson" required class="mt-1 w-full border rounded-xl px-3 py-2"></label>
+                    <label class="text-sm">Destino
+                        <select id="referralDestination" class="mt-1 w-full border rounded-xl px-3 py-2">
+                            <option>UPA</option><option>Posto de saúde</option><option>CAPS</option><option>CRAS</option>
+                        </select>
+                    </label>
+                    <label class="text-sm">Motivo<input id="referralReason" required class="mt-1 w-full border rounded-xl px-3 py-2"></label>
+                </div>
+                <button class="bg-blue-700 text-white rounded-xl px-4 py-2 font-semibold" type="submit">Encaminhar</button>
+                <ul id="referralList" class="divide-y text-sm"></ul>
+            </form>
+        </section>
+        <section id="view-auditoria" class="hidden space-y-4"></section>
+    </main>
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 hidden bg-slate-900 text-white text-sm px-4 py-3 rounded-xl max-w-md text-center z-50"></div>
+
+<script>
+const KEY = "redeabrigo-ops-v1";
+const SPHERE = { m2: 3.5, water: 15, peoplePerToilet: 20, days: 7, alertRatio: 0.85 };
+const KITS = [
+    { id: "cesta", name: "Cesta básica de 7 dias", lines: [
+        ["7891000100011", 1], ["7891000100028", 1], ["7891000100035", 1],
+        ["7891000100042", 1], ["7891000100066", 2], ["7891000100073", 1]
+    ]},
+    { id: "dormir", name: "Kit dormitório", lines: [
+        ["7891000400001", 1], ["7891000400002", 1]
+    ]}
+];
+
+function seed() {
+    const catalog = [
+        ["7891000100011", "Arroz 5 kg", "un", "Alimento", 1, 8],
+        ["7891000100028", "Feijão 1 kg", "un", "Alimento", 1, 8],
+        ["7891000100035", "Óleo 900 ml", "un", "Alimento", 1, 8],
+        ["7891000100042", "Açúcar 1 kg", "un", "Alimento", 1, 8],
+        ["7891000100059", "Sal 1 kg", "un", "Alimento", 1, 4],
+        ["7891000100066", "Macarrão 500 g", "un", "Alimento", 1, 10],
+        ["7891000100073", "Leite em pó 400 g", "un", "Alimento", 1, 6],
+        ["7891000315005", "Água potável", "L", "Água", 20, 200],
+        ["7891000200008", "Kit higiene familiar", "un", "Higiene", 1, 10],
+        ["7891000400001", "Colchonete", "un", "Dormitório", 1, 20],
+        ["7891000400002", "Cobertor", "un", "Dormitório", 1, 20]
+    ].map(([barcode, name, unit, category, scanQty, min]) => ({ barcode, name, unit, category, scanQty, min }));
+    const stock = {};
+    catalog.forEach(item => { stock[item.barcode] = item.category === "Dormitório" ? 6 : item.category === "Água" ? 400 : 16; });
+    return {
+        online: false,
+        shelter: {
+            name: "Abrigo Central Esperança",
+            maxCapacity: 120,
+            areaM2: 420,
+            toilets: 3,
+            activatedAt: new Date().toISOString(),
+            services: { food: true, health: true, accessible: false, psychosocial: false },
+            capacityJustification: ""
+        },
+        catalog, stock,
+        movements: [],
+        families: [],
+        deliveries: [],
+        lessons: [],
+        queue: [],
+        team: [],
+        shifts: [],
+        occurrences: [],
+        referrals: [],
+        shipments: [],
+        lots: [],
+        searches: []
+    };
+}
+
+let state = load();
+let draft = [];
+let scanWay = "in";
+let camTimer = null;
+let camStream = null;
+
+function load() {
+    try {
+        const raw = localStorage.getItem(KEY);
+        if (!raw) {
+            const fresh = seed();
+            localStorage.setItem(KEY, JSON.stringify(fresh));
+            return fresh;
+        }
+        const parsed = JSON.parse(raw);
+        const base = seed();
+        const shelter = Object.assign(base.shelter, parsed.shelter || {});
+        const state = Object.assign(base, parsed);
+        state.shelter = shelter;
+        return state;
+    } catch { return seed(); }
+}
+function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
+function uid() { return crypto.randomUUID(); }
+function esc(value) {
+    return String(value ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+}
+function toast(message) {
+    const el = document.getElementById("toast");
+    el.textContent = message;
+    el.classList.remove("hidden");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.add("hidden"), 3600);
+}
+function itemByBarcode(barcode) { return state.catalog.find(i => i.barcode === barcode); }
+function activeMembers() { return state.families.filter(f => !f.leftAt).flatMap(f => f.members); }
+function peopleCount() { return activeMembers().length; }
+function stockOf(barcode) { return state.stock[barcode] || 0; }
+function priorities(member) {
+    const tags = [];
+    if (member.age < 12) tags.push("Criança");
+    if (member.age >= 60) tags.push("Idoso");
+    if (member.pcd) tags.push("PcD");
+    if (member.pregnant) tags.push("Gestante");
+    if (member.lactating) tags.push("Lactante");
+    if (member.chronic) tags.push("Doença crônica");
+    return tags;
+}
+function enqueue(entity, text, key) {
+    const idempotencyKey = key || (entity + ":" + text);
+    if (state.queue.some(item => item.idempotencyKey === idempotencyKey)) return;
+    state.queue.unshift({
+        id: uid(),
+        entity,
+        text,
+        status: "Pending",
+        at: new Date().toISOString(),
+        idempotencyKey,
+        channel: state.online ? "Cloud" : "LocalHub"
+    });
+}
+function planShelter(people) {
+    const area = Number(state.shelter.areaM2) || 0;
+    const estimated = Math.floor(area / SPHERE.m2);
+    const manual = Number(state.shelter.maxCapacity);
+    const adjusted = manual !== estimated;
+    const applied = Number.isFinite(manual) ? manual : estimated;
+    const toiletsNeeded = applied > 0 ? Math.ceil(applied / SPHERE.peoplePerToilet) : 0;
+    const alertAt = Math.ceil(applied * SPHERE.alertRatio);
+    return {
+        estimated,
+        applied,
+        adjusted,
+        toiletsNeeded,
+        waterNeeded: applied * SPHERE.water * SPHERE.days,
+        mattresses: applied,
+        blankets: applied,
+        hygiene: applied,
+        baskets: applied,
+        vacancies: Math.max(0, applied - people),
+        overcrowded: people > applied,
+        near: applied > 0 && people >= alertAt && people <= applied
+    };
+}
+function basketsOnHand() {
+    const kit = KITS.find(item => item.id === "cesta");
+    return Math.min(...kit.lines.map(([barcode, qty]) => Math.floor(stockOf(barcode) / qty)));
+}
+function formatDate(iso) { return new Date(iso).toLocaleDateString("pt-BR"); }
+function addDays(iso, days) { const d = new Date(iso); d.setDate(d.getDate() + days); return d; }
+function waterLiters() { return stockOf("7891000315005"); }
+function mattresses() { return stockOf("7891000400001"); }
+
+function indicators() {
+    const people = peopleCount();
+    const plan = planShelter(people);
+    const areaEach = people ? state.shelter.areaM2 / people : state.shelter.areaM2;
+    const waterDays = people ? waterLiters() / (people * SPHERE.water) : null;
+    const bedsShort = Math.max(0, people - mattresses());
+    const services = state.shelter.services;
+    const serviceCount = ["food", "health", "accessible", "psychosocial"].filter(k => services[k]).length;
+    const noExit = state.families.filter(f => !f.leftAt && f.exitPath === "Sem destino definido").length;
+    const activeFamilies = state.families.filter(f => !f.leftAt).length;
+    const gaps = [
+        ["Água potável (L)", plan.waterNeeded, waterLiters()],
+        ["Colchonetes", plan.mattresses, mattresses()],
+        ["Cobertores", plan.blankets, stockOf("7891000400002")],
+        ["Kits de higiene", plan.hygiene, stockOf("7891000200008")],
+        ["Cestas de 7 dias", plan.baskets, basketsOnHand()],
+        ["Banheiros", plan.toiletsNeeded, state.shelter.toilets]
+    ].map(([item, needed, onHand]) => ({ item, needed, onHand, short: Math.max(0, needed - onHand) }));
+    return { people, areaEach, waterDays, toiletsNeeded: plan.toiletsNeeded, bedsShort, serviceCount, noExit, activeFamilies, plan, gaps };
+}
+
+function render() {
+    document.getElementById("shelterLabel").textContent = state.shelter.name + " · " + peopleCount() + " pessoas";
+    const net = document.getElementById("netBtn");
+    net.textContent = state.online ? "COM SINAL" : "SEM SINAL";
+    net.className = "text-xs font-bold px-3 py-1.5 rounded-full " + (state.online ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-900");
+    document.getElementById("pendingBadge").textContent = state.queue.filter(q => q.status === "Pending").length;
+    renderPainel();
+    renderDraft();
+    renderFamilies();
+    renderStock();
+    renderKits();
+    renderLogistics();
+    renderTeam();
+    renderOccurrences();
+    renderAuditoria();
+}
+
+function card(title, value, detail, ok) {
+    const tone = ok ? "border-emerald-200" : "border-amber-300";
+    return `<article class="bg-white rounded-2xl border ${tone} p-4"><p class="text-xs uppercase tracking-wide text-slate-400 font-semibold">${title}</p><p class="text-2xl font-bold mt-1">${value}</p><p class="text-sm text-slate-600 mt-1">${detail}</p></article>`;
+}
+
+function renderPainel() {
+    const info = indicators();
+    const s = state.shelter;
+    const waterText = info.people === 0 ? "Sem pessoas acolhidas ainda." : (info.waterDays >= 1 ? `Dá para cerca de ${info.waterDays.toFixed(1)} dias no ritmo de ${SPHERE.water} litros por pessoa.` : "Menos de um dia de água na referência de 15 litros por pessoa.");
+    const milestones = [30, 90, 180].map(days => {
+        const date = addDays(s.activatedAt, days);
+        const open = date >= new Date();
+        return `<li class="flex justify-between gap-3 text-sm py-2 border-b border-slate-100"><span>T+${days} ${days === 30 ? "revisão do abrigo" : days === 90 ? "caminho de moradia" : "meta de encerramento"}</span><span class="${open ? "text-slate-600" : "text-amber-700 font-semibold"}">${formatDate(date.toISOString())} · ${open ? "dentro do prazo" : "prazo vencido"}</span></li>`;
+    }).join("");
+    const gapList = info.gaps.map(gap => `<li class="flex justify-between gap-3 text-sm py-2 border-b border-slate-100"><span>${esc(gap.item)}</span><span class="${gap.short ? "text-amber-700 font-semibold" : "text-emerald-700"}">${gap.short ? "faltam " + gap.short : "coberto"} · saldo ${gap.onHand}</span></li>`).join("");
+    const capacityNote = info.plan.adjusted
+        ? "Ajuste manual: " + esc(s.capacityJustification || "sem justificativa")
+        : "Calculada por " + SPHERE.m2 + " m² por pessoa.";
+    document.getElementById("view-painel").innerHTML = `
+        <p class="text-sm text-slate-600 bg-white border border-slate-200 rounded-xl px-4 py-3">A capacidade e os insumos do ciclo de ${SPHERE.days} dias saem da área útil e das referências do Manual Esfera. Sem sinal, tudo continua neste tablet.</p>
+        <div class="grid md:grid-cols-4 gap-3">
+            ${card("Ocupação", info.people + " / " + info.plan.applied, capacityNote + " Estimativa da área: " + info.plan.estimated + ". Vagas: " + info.plan.vacancies + ".", !info.plan.overcrowded && !info.plan.near)}
+            ${card("Espaço", (info.people ? info.areaEach.toFixed(1) : "—") + " m²", "Referência: " + SPHERE.m2 + " m² por pessoa. Área do abrigo: " + s.areaM2 + " m².", !info.people || info.areaEach >= SPHERE.m2)}
+            ${card("Água", waterLiters() + " L", waterText, info.people === 0 || info.waterDays >= 2)}
+            ${card("Colchonetes", mattresses() + " para " + info.people, info.bedsShort ? "Faltam " + info.bedsShort + " colchonetes." : "Há colchonete para cada pessoa acolhida.", info.bedsShort === 0)}
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4">
+            <h2 class="font-bold">Necessidade do ciclo de ${SPHERE.days} dias</h2>
+            <p class="text-xs text-slate-500 mt-1">Comparada com a capacidade aplicada de ${info.plan.applied} pessoas, não só com quem já chegou.</p>
+            <ul class="mt-2">${gapList}</ul>
+        </div>
+        <div class="grid lg:grid-cols-2 gap-3">
+            <form id="shelterForm" class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+                <h2 class="font-bold">Condições do abrigo</h2>
+                <div class="grid grid-cols-3 gap-2 text-sm">
+                    <label>Área m²<input id="areaM2" type="number" min="1" value="${s.areaM2}" class="mt-1 w-full border rounded-lg px-2 py-1"></label>
+                    <label>Banheiros<input id="toilets" type="number" min="0" value="${s.toilets}" class="mt-1 w-full border rounded-lg px-2 py-1"></label>
+                    <label>Vagas<input id="capacity" type="number" min="1" value="${s.maxCapacity}" class="mt-1 w-full border rounded-lg px-2 py-1"></label>
+                </div>
+                <p class="text-sm">Pela área, a estimativa é ${info.plan.estimated} pessoas. Banheiros agora: ${s.toilets}. A referência pede ${info.toiletsNeeded} para a capacidade aplicada (1 para cada ${SPHERE.peoplePerToilet}).</p>
+                <label class="text-sm block">Justificativa se a capacidade for diferente da estimativa
+                    <input id="capacityJustification" value="${esc(s.capacityJustification || "")}" class="mt-1 w-full border rounded-lg px-2 py-1" placeholder="Ex.: mezanino liberado pela Defesa Civil">
+                </label>
+                <div class="grid sm:grid-cols-2 gap-2 text-sm">
+                    ${serviceBox("food", "Alimentação")}
+                    ${serviceBox("health", "Saúde")}
+                    ${serviceBox("accessible", "Acessível")}
+                    ${serviceBox("psychosocial", "Apoio psicossocial")}
+                </div>
+                <button class="bg-slate-900 text-white rounded-xl px-4 py-2 text-sm font-semibold" type="submit">Atualizar condições</button>
+            </form>
+            <div class="bg-white rounded-2xl border border-slate-200 p-4">
+                <h2 class="font-bold">Saída planejada desde a abertura</h2>
+                <p class="text-xs text-slate-500 mt-1">Aberto em ${formatDate(s.activatedAt)}</p>
+                <ul class="mt-2">${milestones}</ul>
+                <p class="text-sm mt-3">${info.noExit} de ${info.activeFamilies} ${info.activeFamilies === 1 ? "família" : "famílias"} ainda sem destino de moradia.</p>
+            </div>
+        </div>`;
+    document.getElementById("shelterForm").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const area = Number(document.getElementById("areaM2").value);
+        const capacity = Number(document.getElementById("capacity").value);
+        const estimated = Math.floor(area / SPHERE.m2);
+        const justification = document.getElementById("capacityJustification").value.trim();
+        if (capacity !== estimated && !justification) {
+            toast("A capacidade diferente da metragem precisa de uma justificativa.");
+            return;
+        }
+        state.shelter.areaM2 = area;
+        state.shelter.toilets = Number(document.getElementById("toilets").value);
+        state.shelter.maxCapacity = capacity;
+        state.shelter.capacityJustification = capacity === estimated ? "" : justification;
+        enqueue("Abrigo", "Dimensionamento atualizado para " + capacity + " pessoas", "abrigo:dimensionamento:" + area + ":" + capacity + ":" + justification);
+        ["food", "health", "accessible", "psychosocial"].forEach(key => {
+            state.shelter.services[key] = document.getElementById("svc-" + key).checked;
+        });
+        save(); render();
+        toast("Condições do abrigo atualizadas. A auditoria usa esses números.");
+    });
+}
+function serviceBox(key, label) {
+    return `<label class="flex items-center gap-2"><input id="svc-${key}" type="checkbox" ${state.shelter.services[key] ? "checked" : ""}>${label}</label>`;
+}
+
+function renderDraft() {
+    const list = document.getElementById("draftList");
+    list.innerHTML = draft.length ? draft.map(m => `<li class="py-2 text-sm"><strong>${esc(m.fullName)}</strong>, ${m.age} anos · ${esc(priorities(m).join(", ") || "sem prioridade específica")}</li>`).join("") : `<li class="text-sm text-slate-500">Nenhuma pessoa nesta família ainda.</li>`;
+}
+function renderFamilies() {
+    const list = document.getElementById("familyList");
+    list.innerHTML = state.families.length ? state.families.map(f => `
+        <li class="border border-slate-100 rounded-xl p-3">
+            <div class="flex justify-between gap-3">
+                <div>
+                    <p class="font-semibold">${esc(f.name)} ${f.leftAt ? '<span class="text-xs text-slate-500">saiu em ' + formatDate(f.leftAt) + "</span>" : ""}</p>
+                    <p class="text-xs text-slate-500">${esc(f.exitPath)} · ${f.members.length} pessoas</p>
+                </div>
+                ${f.leftAt ? "" : `<button type="button" data-leave="${f.id}" class="text-sm text-blue-700 font-semibold">Registrar saída junta</button>`}
+            </div>
+            <p class="text-sm mt-2">${f.members.map(m => esc(m.fullName) + " (" + esc(priorities(m).join(", ") || "sem prioridade") + ")").join(" · ")}</p>
+        </li>`).join("") : `<li class="text-sm text-slate-500">Nenhuma família acolhida.</li>`;
+    list.querySelectorAll("[data-leave]").forEach(btn => btn.addEventListener("click", () => leaveFamily(btn.dataset.leave)));
+}
+
+function renderStock() {
+    document.getElementById("stockBody").innerHTML = state.catalog.map(item => {
+        const qty = stockOf(item.barcode);
+        const low = qty <= item.min;
+        return `<tr class="border-t border-slate-100"><td class="p-3 font-medium">${esc(item.name)} <span class="text-slate-400">${esc(item.category)}</span></td><td class="p-3 font-mono text-xs">${esc(item.barcode)}</td><td class="p-3">${qty} ${esc(item.unit)}</td><td class="p-3 ${low ? "text-amber-700 font-semibold" : "text-emerald-700"}">${low ? "Abaixo do mínimo" : "Ok"}</td></tr>`;
+    }).join("");
+}
+
+function renderKits() {
+    const kitSelect = document.getElementById("kitId");
+    const current = kitSelect.value || "cesta";
+    kitSelect.innerHTML = KITS.map(k => `<option value="${k.id}">${esc(k.name)}</option>`).join("");
+    kitSelect.value = KITS.some(k => k.id === current) ? current : "cesta";
+    const families = state.families.filter(f => !f.leftAt);
+    document.getElementById("kitFamily").innerHTML = families.length
+        ? families.map(f => `<option value="${f.id}">${esc(f.name)}</option>`).join("")
+        : `<option value="">Nenhuma família acolhida</option>`;
+    const kit = KITS.find(k => k.id === kitSelect.value);
+    document.getElementById("kitPreview").innerHTML = kit.lines.map(([barcode, qty]) => {
+        const item = itemByBarcode(barcode);
+        const have = stockOf(barcode);
+        const ok = have >= qty;
+        return `<li class="${ok ? "text-slate-700" : "text-amber-800 font-semibold"}">${qty} × ${esc(item.name)} · saldo ${have} ${esc(item.unit)}</li>`;
+    }).join("");
+    document.getElementById("deliveryList").innerHTML = state.deliveries.length
+        ? state.deliveries.map(d => `<li class="py-2">${formatDate(d.at)} · ${esc(d.kit)} para ${esc(d.family)}</li>`).join("")
+        : `<li class="py-2 text-slate-500">Nenhuma entrega ainda.</li>`;
+}
+
+function renderAuditoria() {
+    const info = indicators();
+    const moves = state.movements.slice(0, 12).map(m => `<li class="py-2 text-sm">${formatDate(m.at)} · ${m.inbound ? "Entrada" : "Saída"} de ${m.qty} · ${esc(m.name)} · ${esc(m.reason)}</li>`).join("") || `<li class="py-2 text-sm text-slate-500">Nenhum movimento.</li>`;
+    const lessons = state.lessons.map(l => `<li class="py-2 text-sm">${formatDate(l.at)} · ${esc(l.note)}</li>`).join("") || `<li class="text-sm text-slate-500">Nenhuma lição registrada.</li>`;
+    const queue = state.queue.slice(0, 6).map(q => `<li class="py-2 text-sm">${esc(q.entity)} · ${esc(q.text)} · ${q.status === "Synced" ? "enviado" : "no tablet"}</li>`).join("") || `<li class="text-sm text-slate-500">Fila vazia.</li>`;
+    document.getElementById("view-auditoria").innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 p-5">
+            <h1 class="text-xl font-bold">Auditoria do abrigo</h1>
+            <ul class="mt-3 text-sm space-y-2">
+                <li>${info.people} ${info.people === 1 ? "pessoa" : "pessoas"} em ${info.activeFamilies} ${info.activeFamilies === 1 ? "família" : "famílias"}. Prioridade marcada em ${activeMembers().filter(m => priorities(m).length).length} ${activeMembers().filter(m => priorities(m).length).length === 1 ? "pessoa" : "pessoas"}.</li>
+                <li>${info.people && info.areaEach < SPHERE.m2 ? "Espaço abaixo de " + SPHERE.m2 + " m² por pessoa." : "Espaço dentro da referência, ou abrigo ainda sem ocupação."}</li>
+                <li>${info.bedsShort ? info.bedsShort + " pessoas sem colchonete." : "Colchonetes cobrem quem está acolhido."}</li>
+                <li>${state.shelter.toilets < info.toiletsNeeded ? "Banheiros abaixo da referência da capacidade planejada." : "Banheiros dentro da referência da capacidade planejada."}</li>
+                <li>${info.gaps.filter(gap => gap.short > 0).length} itens do ciclo de ${SPHERE.days} dias ainda abaixo da necessidade calculada.</li>
+                <li>${info.serviceCount} de 4 serviços ligados: alimentação, saúde, acessibilidade e apoio psicossocial.</li>
+                <li>${info.noExit} ${info.noExit === 1 ? "família segue" : "famílias seguem"} sem destino de moradia.</li>
+            </ul>
+        </div>
+        <div class="grid lg:grid-cols-2 gap-3">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5"><h2 class="font-bold">Movimentos de estoque</h2><ul class="mt-2 divide-y">${moves}</ul></div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-5">
+                <h2 class="font-bold">Lições para o próximo abrigo</h2>
+                <form id="lessonForm" class="mt-3 flex gap-2">
+                    <input id="lessonNote" required class="flex-1 border rounded-xl px-3 py-2" placeholder="O que faltou ou funcionou">
+                    <button class="bg-slate-900 text-white rounded-xl px-4 font-semibold" type="submit">Guardar</button>
+                </form>
+                <ul class="mt-3 divide-y">${lessons}</ul>
+            </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5">
+            <div class="flex items-center justify-between gap-3">
+                <h2 class="font-bold">Fila deste tablet</h2>
+                <button id="exportReport" type="button" class="text-sm font-semibold text-blue-700">Exportar JSON</button>
+            </div>
+            <ul class="mt-2 divide-y">${queue}</ul>
+        </div>`;
+    document.getElementById("lessonForm").addEventListener("submit", (event) => {
+        event.preventDefault();
+        state.lessons.unshift({ at: new Date().toISOString(), note: document.getElementById("lessonNote").value.trim() });
+        save(); render();
+        toast("Lição registrada para a desativação e para o próximo plano.");
+    });
+    document.getElementById("exportReport").addEventListener("click", () => {
+        const report = {
+            abrigo: state.shelter.name,
+            capacidadeEstimada: info.plan.estimated,
+            capacidadeAplicada: info.plan.applied,
+            justificativa: state.shelter.capacityJustification || null,
+            ocupacao: info.people,
+            faltas: info.gaps.filter(gap => gap.short > 0),
+            filaPendente: state.queue.filter(item => item.status === "Pending").length
+        };
+        const blob = new Blob([JSON.stringify(report, null, 2)], { type: "application/json" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "redeabrigo-relatorio.json";
+        link.click();
+        URL.revokeObjectURL(link.href);
+        toast("Relatório JSON gerado neste aparelho, sem depender de internet.");
+    });
+}
+
+document.getElementById("memberForm").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const age = Number(document.getElementById("personAge").value);
+    const documentNumber = document.getElementById("personDoc").value.trim();
+    if (age >= 12 && !documentNumber) {
+        toast("A partir dos 12 anos o documento é obrigatório. Criança pequena pode entrar sem documento.");
+        return;
+    }
+    const allDocs = state.families.flatMap(f => f.members).concat(draft).map(m => m.document).filter(Boolean);
+    if (documentNumber && allDocs.includes(documentNumber)) {
+        toast("Este documento já está nesta operação.");
+        return;
+    }
+    draft.push({
+        id: uid(),
+        fullName: document.getElementById("personName").value.trim(),
+        age,
+        document: documentNumber,
+        pcd: document.getElementById("isPcd").checked,
+        pregnant: document.getElementById("isPregnant").checked,
+        lactating: document.getElementById("isLactating").checked,
+        chronic: document.getElementById("isChronic").checked
+    });
+    document.getElementById("personName").value = "";
+    document.getElementById("personAge").value = "";
+    document.getElementById("personDoc").value = "";
+    document.getElementById("isPcd").checked = false;
+    document.getElementById("isPregnant").checked = false;
+    document.getElementById("isLactating").checked = false;
+    document.getElementById("isChronic").checked = false;
+    render();
+    toast("Pessoa incluída na família. Confirme o acolhimento quando a família estiver completa.");
+});
+
+document.getElementById("admitBtn").addEventListener("click", () => {
+    const name = document.getElementById("familyName").value.trim();
+    if (!name || !draft.length) {
+        toast("Dê um nome à família e adicione as pessoas antes de confirmar.");
+        return;
+    }
+    if (!document.getElementById("consent").checked) {
+        toast("Registre o consentimento da família antes de acolher.");
+        return;
+    }
+    if (peopleCount() + draft.length > state.shelter.maxCapacity) {
+        toast("Não há vaga para a família inteira. Ninguém foi separado nem registrado.");
+        return;
+    }
+    const familyId = uid();
+    state.families.unshift({
+        id: familyId,
+        name,
+        exitPath: document.getElementById("exitPath").value,
+        admittedAt: new Date().toISOString(),
+        leftAt: null,
+        consent: true,
+        pets: Number(document.getElementById("petCount").value) || 0,
+        needsAccess: document.getElementById("needsAccess").checked,
+        members: draft.splice(0, draft.length)
+    });
+    enqueue("Família", name + " acolhida com " + state.families[0].members.length + " pessoas", "familia:" + familyId + ":acolher");
+    save(); render();
+    toast("Família acolhida junta. A ocupação e a auditoria já consideram todo mundo.");
+});
+
+function leaveFamily(id) {
+    const family = state.families.find(f => f.id === id);
+    if (!family || family.leftAt) return;
+    family.leftAt = new Date().toISOString();
+    enqueue("Família", family.name + " deixou o abrigo junta", "familia:" + family.id + ":saida");
+    save(); render();
+    toast("Saída registrada para a família inteira. Os kits já entregues permanecem com ela.");
+}
+
+document.getElementById("scanForm").addEventListener("submit", (event) => {
+    event.preventDefault();
+    scanWay = event.submitter?.value || "in";
+    const barcode = document.getElementById("barcode").value.trim();
+    const qty = Number(document.getElementById("scanQty").value);
+    if (!barcode || qty <= 0) { toast("Informe o código e a quantidade."); return; }
+    const item = itemByBarcode(barcode);
+    if (!item) {
+        document.getElementById("unknownBox").classList.remove("hidden");
+        toast("Código novo. Cadastre o nome uma vez.");
+        return;
+    }
+    applyStock(item, qty, scanWay === "in", scanWay === "in" ? "Leitura de entrada" : "Leitura de saída");
+});
+
+document.getElementById("catalogForm").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const barcode = document.getElementById("barcode").value.trim();
+    if (!barcode) { toast("Leia o código antes de salvar o nome."); return; }
+    if (itemByBarcode(barcode)) { toast("Esse código já existe."); return; }
+    const item = {
+        barcode,
+        name: document.getElementById("newName").value.trim(),
+        unit: document.getElementById("newUnit").value.trim() || "un",
+        category: document.getElementById("newCategory").value,
+        scanQty: 1,
+        min: 5
+    };
+    state.catalog.push(item);
+    state.stock[barcode] = 0;
+    document.getElementById("unknownBox").classList.add("hidden");
+    applyStock(item, Number(document.getElementById("scanQty").value) || 1, true, "Primeiro cadastro do código");
+});
+
+function applyStock(item, qty, inbound, reason) {
+    const current = stockOf(item.barcode);
+    if (!inbound && current < qty) { toast("Estoque insuficiente de " + item.name + "."); return; }
+    state.stock[item.barcode] = current + (inbound ? qty : -qty);
+    const movementId = uid();
+    state.movements.unshift({ id: movementId, at: new Date().toISOString(), inbound, qty, name: item.name, reason });
+    enqueue("Estoque", (inbound ? "Entrada " : "Saída ") + qty + " " + item.unit + " de " + item.name, "estoque:" + movementId);
+    save(); render();
+    document.getElementById("barcode").value = "";
+    toast(item.name + (inbound ? " entrou. " : " saiu. ") + "Saldo: " + state.stock[item.barcode] + " " + item.unit + ".");
+}
+
+document.getElementById("barcode").addEventListener("change", () => {
+    const item = itemByBarcode(document.getElementById("barcode").value.trim());
+    if (item) document.getElementById("scanQty").value = item.scanQty;
+});
+
+document.getElementById("kitId").addEventListener("change", renderKits);
+document.getElementById("kitForm").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const kit = KITS.find(k => k.id === document.getElementById("kitId").value);
+    const family = state.families.find(f => f.id === document.getElementById("kitFamily").value);
+    if (!family) { toast("Acolha uma família antes de entregar um kit."); return; }
+    const missing = kit.lines.filter(([barcode, qty]) => stockOf(barcode) < qty).map(([barcode]) => itemByBarcode(barcode).name);
+    if (missing.length) { toast("Não dá para montar o kit. Falta: " + missing.join(", ") + "."); return; }
+    kit.lines.forEach(([barcode, qty]) => {
+        const item = itemByBarcode(barcode);
+        state.stock[barcode] -= qty;
+        state.movements.unshift({ at: new Date().toISOString(), inbound: false, qty, name: item.name, reason: kit.name + " para " + family.name });
+    });
+    const deliveryId = uid();
+    state.deliveries.unshift({ id: deliveryId, at: new Date().toISOString(), kit: kit.name, family: family.name });
+    enqueue("Kit", kit.name + " entregue para " + family.name, "kit:" + deliveryId);
+    save(); render();
+    toast(kit.name + " entregue para " + family.name + ". O estoque e a auditoria já foram atualizados.");
+});
+
+document.querySelectorAll(".tab").forEach(btn => btn.addEventListener("click", () => showTab(btn.dataset.tab)));
+function renderLogistics() {
+    const shipments = state.shipments || [];
+    document.getElementById("shipmentList").innerHTML = shipments.length ? shipments.map(item => `
+        <li class="py-2 flex justify-between gap-3">
+            <span>${esc(item.origin)} · ${esc(item.description)} · ${item.qty}${item.receivedAt ? " · chegou" : " · a caminho"}</span>
+            ${item.receivedAt ? "" : `<button type="button" data-receive="${item.id}" class="text-blue-700 font-semibold">Confirmar chegada</button>`}
+        </li>`).join("") : `<li class="py-2 text-slate-500">Nenhuma remessa em trânsito.</li>`;
+    document.getElementById("shipmentList").querySelectorAll("[data-receive]").forEach(btn => btn.addEventListener("click", () => receiveShipment(btn.dataset.receive)));
+    const lots = state.lots || [];
+    const soon = Date.now() + 30 * 86400000;
+    document.getElementById("lotList").innerHTML = lots.length ? lots.map(lot => {
+        const expiry = new Date(lot.expiresOn + "T00:00:00");
+        const warn = expiry.getTime() < soon;
+        const item = itemByBarcode(lot.barcode);
+        return `<li class="py-2 ${warn ? "text-amber-800" : ""}">${esc(item ? item.name : lot.barcode)} · lote ${esc(lot.lotCode)} · ${lot.qty} · vence ${formatDate(expiry.toISOString())}</li>`;
+    }).join("") : `<li class="py-2 text-slate-500">Nenhum lote registrado.</li>`;
+}
+function renderTeam() {
+    const team = state.team || [];
+    document.getElementById("teamList").innerHTML = team.length ? team.map(person => `<li class="py-2">${esc(person.name)} · ${esc(person.role)}</li>`).join("") : `<li class="py-2 text-slate-500">Ninguém na escala ainda.</li>`;
+    const select = document.getElementById("shiftMember");
+    select.innerHTML = team.length ? team.map(person => `<option value="${person.id}">${esc(person.name)}</option>`).join("") : `<option value="">Inclua alguém na equipe</option>`;
+    const shifts = state.shifts || [];
+    document.getElementById("shiftList").innerHTML = shifts.length ? shifts.map(shift => `<li class="py-2">${esc(shift.name)} · ${esc(shift.role)} · ${formatDate(shift.startsAt)} até ${formatDate(shift.endsAt)}</li>`).join("") : `<li class="py-2 text-slate-500">Nenhum turno registrado.</li>`;
+}
+function renderOccurrences() {
+    const occurrences = state.occurrences || [];
+    document.getElementById("occurrenceList").innerHTML = occurrences.length ? occurrences.map(item => `<li class="py-2">${formatDate(item.at)} · ${esc(item.kind)} · ${esc(item.text)}</li>`).join("") : `<li class="py-2 text-slate-500">Nenhuma ocorrência.</li>`;
+    const referrals = state.referrals || [];
+    document.getElementById("referralList").innerHTML = referrals.length ? referrals.map(item => `<li class="py-2">${formatDate(item.at)} · ${esc(item.person)} → ${esc(item.destination)} · ${esc(item.reason)}</li>`).join("") : `<li class="py-2 text-slate-500">Nenhum encaminhamento.</li>`;
+}
+function showTab(tab) {
+    ["painel", "acolher", "estoque", "cestas", "equipe", "ocorrencias", "auditoria"].forEach(name => {
+        document.getElementById("view-" + name).classList.toggle("hidden", name !== tab);
+    });
+    document.querySelectorAll(".tab").forEach(btn => btn.classList.toggle("tab-on", btn.dataset.tab === tab));
+    if (tab === "estoque") document.getElementById("barcode").focus();
+}
+
+document.getElementById("netBtn").addEventListener("click", () => {
+    state.online = !state.online;
+    save(); render();
+    toast(state.online ? "Sinal voltou. A fila pode sair do tablet." : "Sem sinal. O abrigo continua registrando neste aparelho.");
+});
+document.getElementById("syncBtn").addEventListener("click", async () => {
+    const pending = state.queue.filter(q => q.status === "Pending");
+    if (!pending.length) { toast("Nada pendente para enviar."); return; }
+    if (!state.online) { toast("Sem sinal. " + pending.length + " registros continuam no tablet."); return; }
+    toast("Enviando " + pending.length + " registros...");
+    await new Promise(r => setTimeout(r, 600));
+    pending.forEach(q => q.status = "Synced");
+    save(); render();
+    toast("Fila enviada.");
+});
+document.getElementById("resetBtn").addEventListener("click", () => {
+    state = seed(); draft = []; save(); render(); showTab("painel");
+    toast("Operação reiniciada com o catálogo e o estoque iniciais.");
+});
+
+document.getElementById("camBtn").addEventListener("click", startCamera);
+document.getElementById("camStop").addEventListener("click", stopCamera);
+async function startCamera() {
+    if (!("BarcodeDetector" in window)) {
+        toast("Este navegador não lê pela câmera. Um leitor USB funciona no campo do código: ele digita e confirma.");
+        document.getElementById("barcode").focus();
+        return;
+    }
+    try {
+        camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+        const video = document.getElementById("cam");
+        video.srcObject = camStream;
+        video.classList.remove("hidden");
+        document.getElementById("camStop").classList.remove("hidden");
+        await video.play();
+        const detector = new BarcodeDetector({ formats: ["ean_13", "ean_8", "code_128", "qr_code", "upc_a"] });
+        const loop = async () => {
+            if (!camStream) return;
+            try {
+                const found = await detector.detect(video);
+                if (found[0]) {
+                    document.getElementById("barcode").value = found[0].rawValue;
+                    document.getElementById("barcode").dispatchEvent(new Event("change"));
+                    stopCamera();
+                    toast("Código lido: " + found[0].rawValue + ". Confirme a entrada ou a saída.");
+                    return;
+                }
+            } catch {}
+            camTimer = setTimeout(loop, 400);
+        };
+        loop();
+    } catch {
+        toast("A câmera não foi autorizada. Você ainda pode digitar ou usar um leitor USB.");
+    }
+}
+function stopCamera() {
+    clearTimeout(camTimer);
+    camTimer = null;
+    if (camStream) camStream.getTracks().forEach(track => track.stop());
+    camStream = null;
+    document.getElementById("cam").classList.add("hidden");
+    document.getElementById("camStop").classList.add("hidden");
+}
+
+document.getElementById("searchForm").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const query = document.getElementById("searchQuery").value.trim();
+    if (!query) { toast("Digite o nome ou o documento."); return; }
+    const needle = query.toLowerCase();
+    const hits = [];
+    state.families.forEach(family => {
+        if (family.name.toLowerCase().includes(needle)) hits.push(family.name + " · família");
+        family.members.forEach(member => {
+            const doc = (member.document || "").toLowerCase();
+            if (member.fullName.toLowerCase().includes(needle) || doc.includes(needle)) {
+                hits.push(member.fullName + " · " + family.name + (family.leftAt ? " · já saiu" : " · no abrigo"));
+            }
+        });
+    });
+    const searchId = uid();
+    state.searches.unshift({ id: searchId, query, at: new Date().toISOString(), found: hits.length });
+    enqueue("Busca", query + " · " + hits.length + " ocorrências", "busca:" + searchId);
+    document.getElementById("searchResults").innerHTML = hits.length
+        ? hits.map(hit => `<li class="border border-slate-100 rounded-xl px-3 py-2">${esc(hit)}</li>`).join("")
+        : `<li class="text-slate-500">Ninguém com esse nome ou documento neste abrigo.</li>`;
+    save();
+    toast(hits.length ? hits.length + " registro(s) encontrado(s)." : "Busca registrada. Ninguém encontrado neste abrigo.");
+});
+document.getElementById("shipmentForm").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const id = uid();
+    state.shipments.unshift({
+        id,
+        origin: document.getElementById("shipOrigin").value.trim(),
+        description: document.getElementById("shipDescription").value.trim(),
+        qty: Number(document.getElementById("shipQty").value),
+        barcode: document.getElementById("shipBarcode").value.trim(),
+        dispatchedAt: new Date().toISOString(),
+        receivedAt: null
+    });
+    enqueue("Remessa", state.shipments[0].description + " saiu de " + state.shipments[0].origin, "remessa:" + id);
+    event.target.reset();
+    save(); render();
+    toast("Remessa registrada como a caminho. O saldo só muda na chegada.");
+});
+function receiveShipment(id) {
+    const shipment = state.shipments.find(item => item.id === id);
+    if (!shipment || shipment.receivedAt) return;
+    shipment.receivedAt = new Date().toISOString();
+    const item = shipment.barcode ? itemByBarcode(shipment.barcode) : null;
+    if (item) {
+        state.stock[item.barcode] = stockOf(item.barcode) + shipment.qty;
+        state.movements.unshift({ id: uid(), at: shipment.receivedAt, inbound: true, qty: shipment.qty, name: item.name, reason: "Chegada de " + shipment.origin });
+    }
+    enqueue("Remessa", shipment.description + " chegou", "remessa:" + id + ":chegada");
+    save(); render();
+    toast(item ? item.name + " entrou no saldo." : "Chegada confirmada. Sem código de catálogo, o saldo não foi alterado.");
+}
+document.getElementById("lotForm").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const barcode = document.getElementById("lotBarcode").value.trim();
+    if (!itemByBarcode(barcode)) { toast("Cadastre o código no estoque antes de lançar o lote."); return; }
+    const id = uid();
+    state.lots.unshift({
+        id, barcode,
+        lotCode: document.getElementById("lotCode").value.trim(),
+        expiresOn: document.getElementById("lotExpiry").value,
+        qty: Number(document.getElementById("lotQty").value)
+    });
+    enqueue("Lote", state.lots[0].lotCode + " de " + barcode, "lote:" + id);
+    event.target.reset();
+    save(); render();
+    toast("Lote guardado. Validade em menos de 30 dias aparece em destaque.");
+});
+document.getElementById("teamForm").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const id = uid();
+    state.team.unshift({ id, name: document.getElementById("teamName").value.trim(), role: document.getElementById("teamRole").value });
+    enqueue("Equipe", state.team[0].name + " · " + state.team[0].role, "equipe:" + id);
+    event.target.reset();
+    save(); render();
+    toast("Pessoa incluída na equipe deste abrigo.");
+});
+document.getElementById("shiftForm").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const member = state.team.find(person => person.id === document.getElementById("shiftMember").value);
+    if (!member) { toast("Inclua a pessoa na equipe antes do turno."); return; }
+    const startsAt = document.getElementById("shiftStart").value;
+    const endsAt = document.getElementById("shiftEnd").value;
+    if (endsAt <= startsAt) { toast("O fim do turno precisa ser depois do início."); return; }
+    const id = uid();
+    state.shifts.unshift({ id, memberId: member.id, name: member.name, role: member.role, startsAt, endsAt });
+    enqueue("Turno", member.name + " em plantão", "turno:" + id);
+    save(); render();
+    toast("Turno registrado.");
+});
+document.getElementById("occurrenceForm").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const id = uid();
+    state.occurrences.unshift({ id, kind: document.getElementById("occurrenceKind").value, text: document.getElementById("occurrenceText").value.trim(), at: new Date().toISOString() });
+    enqueue("Ocorrência", state.occurrences[0].kind + " · " + state.occurrences[0].text, "ocorrencia:" + id);
+    event.target.reset();
+    save(); render();
+    toast("Ocorrência registrada no tablet.");
+});
+document.getElementById("referralForm").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const id = uid();
+    state.referrals.unshift({
+        id,
+        person: document.getElementById("referralPerson").value.trim(),
+        destination: document.getElementById("referralDestination").value,
+        reason: document.getElementById("referralReason").value.trim(),
+        at: new Date().toISOString()
+    });
+    enqueue("Encaminhamento", state.referrals[0].person + " → " + state.referrals[0].destination, "encaminhamento:" + id);
+    event.target.reset();
+    save(); render();
+    toast("Encaminhamento registrado.");
+});
+
+showTab("painel");
+render();
+</script>
+</body>
+</html>

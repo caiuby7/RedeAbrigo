@@ -12,5 +12,8 @@ namespace RedeAbrigo.Models
         public DateTime CreatedAt { get; set; }
         public int Attempts { get; set; }
         public SyncStatus Status { get; set; }
+        public string? IdempotencyKey { get; set; }
+        public SyncChannel Channel { get; set; } = SyncChannel.LocalHub;
+        public string DeviceId { get; set; } = "local-tablet";
     }
 }

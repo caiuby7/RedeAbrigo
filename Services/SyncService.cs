@@ -13,6 +13,35 @@ namespace RedeAbrigo.Services
             _context = context;
         }
 
+        public TimeSpan NetworkDelay { get; set; } = TimeSpan.FromMilliseconds(500);
+
+        public bool TryEnqueue(string entityName, Guid entityId, OperationType operation, string payloadJson, string idempotencyKey, SyncChannel channel = SyncChannel.LocalHub, string deviceId = "local-tablet")
+        {
+            if (string.IsNullOrWhiteSpace(idempotencyKey))
+                throw new ArgumentException("A fila offline exige uma chave de idempotência.", nameof(idempotencyKey));
+
+            var alreadyTracked = _context.SyncQueues.Local.Any(item => item.IdempotencyKey == idempotencyKey);
+            var alreadyStored = _context.SyncQueues.Any(item => item.IdempotencyKey == idempotencyKey);
+            if (alreadyTracked || alreadyStored)
+                return false;
+
+            _context.SyncQueues.Add(new SyncQueue
+            {
+                Id = Guid.NewGuid(),
+                EntityName = entityName,
+                EntityId = entityId,
+                OperationType = operation,
+                PayloadJson = payloadJson,
+                CreatedAt = DateTime.Now,
+                Attempts = 0,
+                Status = SyncStatus.Pending,
+                IdempotencyKey = idempotencyKey,
+                Channel = channel,
+                DeviceId = deviceId
+            });
+            return true;
+        }
+
         public async Task ProcessSyncQueueAsync()
         {
             var pendingItems = await _context.SyncQueues
@@ -20,15 +49,27 @@ namespace RedeAbrigo.Services
                 .OrderBy(s => s.CreatedAt)
                 .ToListAsync();
 
+            var delivered = await _context.SyncQueues
+                .Where(s => s.Status == SyncStatus.Synced && s.IdempotencyKey != null)
+                .Select(s => s.IdempotencyKey!)
+                .ToListAsync();
+            var deliveredKeys = new HashSet<string>(delivered);
+
             foreach (var item in pendingItems)
             {
                 try
                 {
-                    // Simulação de envio para API Cloud
-                    Console.WriteLine($"[Sync] Sincronizando {item.EntityName} (ID: {item.EntityId})...");
-                    await Task.Delay(500); // Simulando latência de rede
+                    if (!string.IsNullOrWhiteSpace(item.IdempotencyKey) && !deliveredKeys.Add(item.IdempotencyKey))
+                    {
+                        item.Status = SyncStatus.Synced;
+                        Console.WriteLine($"[Sync] Entrega repetida ignorada ({item.IdempotencyKey}).");
+                        continue;
+                    }
 
-                    // Sucesso na sincronização
+                    Console.WriteLine($"[Sync:{item.Channel}] Sincronizando {item.EntityName} (ID: {item.EntityId})...");
+                    if (NetworkDelay > TimeSpan.Zero)
+                        await Task.Delay(NetworkDelay);
+
                     item.Status = SyncStatus.Synced;
                     item.Attempts++;
                 }

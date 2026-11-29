@@ -53,6 +53,7 @@ namespace RedeAbrigo.Services
             catch (Exception ex)
             {
                 await transaction.RollbackAsync();
+                ChangeTrackerCleanup.DiscardUnsaved(_context);
                 Console.WriteLine($"[Erro] UpdateStockAsync: {ex.Message}");
                 return false;
             }

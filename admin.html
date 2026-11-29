@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RedeAbrigo — Gestão</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body { font-family: Inter, sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen">
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-40">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center gap-3">
+            <a href="presentation.html" class="flex flex-col items-start">
+                <img src="logo.svg" alt="RedeAbrigo" class="h-8 w-auto">
+                <span class="text-xs text-slate-500 mt-0.5">Gestão da cidade</span>
+            </a>
+            <div class="ml-auto flex items-center gap-3 text-sm">
+                <span id="syncLabel" class="text-xs font-bold px-3 py-1.5 rounded-full bg-slate-100"></span>
+                <a href="demo.html" class="font-semibold text-blue-700">Abrir tablet</a>
+                <button id="exportJson" type="button" class="bg-slate-900 text-white rounded-full px-4 py-2 font-semibold">Exportar JSON</button>
+            </div>
+        </div>
+    </header>
+    <main id="app" class="max-w-6xl mx-auto px-4 py-5 space-y-4"></main>
+<script>
+const KEY = "redeabrigo-ops-v1";
+const SPHERE = { m2: 3.5, water: 15, peoplePerToilet: 20, days: 7, alertRatio: 0.85 };
+const FOOD = [["7891000100011", 1], ["7891000100028", 1], ["7891000100035", 1], ["7891000100042", 1], ["7891000100066", 2], ["7891000100073", 1]];
+
+function esc(value) {
+    return String(value ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+}
+function formatDate(iso) {
+    const date = new Date(iso);
+    return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString("pt-BR");
+}
+function addDays(iso, days) { const date = new Date(iso); date.setDate(date.getDate() + days); return date; }
+function load() {
+    const base = { families: [], queue: [], lessons: [], deliveries: [], stock: {}, catalog: [], movements: [], team: [], shifts: [], occurrences: [], referrals: [], shipments: [], lots: [], searches: [], shelter: null };
+    try {
+        const raw = localStorage.getItem(KEY);
+        if (!raw) return base;
+        const parsed = JSON.parse(raw);
+        const state = Object.assign(base, parsed);
+        state.shelter = parsed.shelter || null;
+        return state;
+    } catch { return base; }
+}
+function stockOf(state, barcode) { return (state.stock && state.stock[barcode]) || 0; }
+function activeFamilies(state) { return (state.families || []).filter(family => !family.leftAt); }
+function people(state) { return activeFamilies(state).reduce((sum, family) => sum + family.members.length, 0); }
+function plan(state, count) {
+    const shelter = state.shelter || { areaM2: 0, maxCapacity: 0 };
+    const estimated = Math.floor((Number(shelter.areaM2) || 0) / SPHERE.m2);
+    const applied = Number(shelter.maxCapacity) || estimated;
+    return {
+        estimated, applied,
+        adjusted: applied !== estimated,
+        toilets: applied > 0 ? Math.ceil(applied / SPHERE.peoplePerToilet) : 0,
+        water: applied * SPHERE.water * SPHERE.days,
+        vacancies: Math.max(0, applied - count),
+        overcrowded: count > applied
+    };
+}
+function baskets(state) {
+    if (!FOOD.length) return 0;
+    return Math.min(...FOOD.map(([barcode, qty]) => Math.floor(stockOf(state, barcode) / qty)));
+}
+function gaps(state, sizing) {
+    return [
+        ["Água potável (L)", sizing.water, stockOf(state, "7891000315005")],
+        ["Colchonetes", sizing.applied, stockOf(state, "7891000400001")],
+        ["Cobertores", sizing.applied, stockOf(state, "7891000400002")],
+        ["Kits de higiene", sizing.applied, stockOf(state, "7891000200008")],
+        ["Cestas de 7 dias", sizing.applied, baskets(state)],
+        ["Banheiros", sizing.toilets, state.shelter ? state.shelter.toilets : 0]
+    ].map(([item, needed, onHand]) => ({ item, needed, onHand, short: Math.max(0, needed - onHand) }));
+}
+function priorities(member) {
+    const tags = [];
+    if (member.age < 12) tags.push("Criança");
+    if (member.age >= 60) tags.push("Idoso");
+    if (member.pcd) tags.push("PcD");
+    if (member.pregnant) tags.push("Gestante");
+    if (member.lactating) tags.push("Lactante");
+    if (member.chronic) tags.push("Doença crônica");
+    return tags;
+}
+function card(title, value, detail, ok) {
+    return `<article class="bg-white rounded-2xl border ${ok ? "border-emerald-200" : "border-amber-300"} p-4"><p class="text-xs uppercase tracking-wide text-slate-400 font-semibold">${title}</p><p class="text-2xl font-bold mt-1">${value}</p><p class="text-sm text-slate-600 mt-1">${detail}</p></article>`;
+}
+function list(items, empty) {
+    return items.length ? items.map(item => `<li class="py-2 border-b border-slate-100 text-sm">${item}</li>`).join("") : `<li class="py-2 text-sm text-slate-500">${empty}</li>`;
+}
+
+let state = load();
+function render() {
+    state = load();
+    const root = document.getElementById("app");
+    const pending = (state.queue || []).filter(item => item.status === "Pending");
+    document.getElementById("syncLabel").textContent = pending.length ? pending.length + " no tablet" : "Fila em dia";
+    document.getElementById("syncLabel").className = "text-xs font-bold px-3 py-1.5 rounded-full " + (pending.length ? "bg-amber-100 text-amber-900" : "bg-emerald-100 text-emerald-800");
+    if (!state.shelter) {
+        root.innerHTML = `<section class="bg-white rounded-2xl border border-slate-200 p-8"><h1 class="text-2xl font-bold">Nenhum abrigo gravado neste navegador</h1><p class="text-slate-600 mt-2">A gestão lê o que o tablet salvou neste aparelho. Abra o tablet uma vez para criar o Abrigo Central Esperança.</p><a href="demo.html" class="inline-block mt-4 bg-blue-700 text-white rounded-xl px-4 py-3 font-semibold">Abrir tablet</a></section>`;
+        return;
+    }
+    const shelter = state.shelter;
+    const count = people(state);
+    const sizing = plan(state, count);
+    const missing = gaps(state, sizing);
+    const families = activeFamilies(state);
+    const noExit = families.filter(family => family.exitPath === "Sem destino definido").length;
+    const pets = families.reduce((sum, family) => sum + (family.pets || 0), 0);
+    const priorityPeople = families.flatMap(family => family.members).filter(member => priorities(member).length).length;
+    const services = shelter.services || {};
+    const serviceCount = ["food", "health", "accessible", "psychosocial"].filter(key => services[key]).length;
+    const milestones = [30, 90, 180].map(days => {
+        const date = addDays(shelter.activatedAt, days);
+        const label = days === 30 ? "revisão do abrigo" : days === 90 ? "caminho de moradia" : "meta de encerramento";
+        return `<li class="flex justify-between gap-3 text-sm py-2 border-b border-slate-100"><span>T+${days} ${label}</span><span>${formatDate(date.toISOString())}</span></li>`;
+    }).join("");
+    const urgent = missing.filter(item => item.short > 0);
+    root.innerHTML = `
+        <p class="text-sm text-slate-600 bg-white border border-slate-200 rounded-xl px-4 py-3">Este painel é a visão da prefeitura e da Defesa Civil. Ele acompanha o tablet do abrigo sem pedir internet para a equipe de campo.</p>
+        <div class="grid md:grid-cols-4 gap-3">
+            ${card("Ocupação", count + " / " + sizing.applied, (sizing.adjusted ? "Ajuste: " + esc(shelter.capacityJustification || "sem justificativa") + ". " : "") + "Estimativa da área: " + sizing.estimated + ". Vagas: " + sizing.vacancies + ".", !sizing.overcrowded)}
+            ${card("Área", (shelter.areaM2 || 0) + " m²", SPHERE.m2 + " m² por pessoa. Banheiros: " + (shelter.toilets || 0) + " de " + sizing.toilets + " pedidos.", (shelter.toilets || 0) >= sizing.toilets)}
+            ${card("Prioridades", priorityPeople, "Pessoas com marcação de prioridade. Pets acolhidos: " + pets + ".", true)}
+            ${card("Sem moradia", noExit, "Famílias ainda sem destino, entre " + families.length + " no abrigo.", noExit === 0)}
+        </div>
+        <section class="bg-white rounded-2xl border border-slate-200 p-5">
+            <h2 class="font-bold">Necessidades urgentes para doação</h2>
+            <p class="text-xs text-slate-500 mt-1">Lista pública do ciclo de ${SPHERE.days} dias, comparada com o saldo do abrigo.</p>
+            <ul class="mt-2">${list(urgent.map(item => esc(item.item) + " · faltam " + item.short + " · saldo " + item.onHand), "Nenhuma falta contra a capacidade aplicada.")}</ul>
+        </section>
+        <div class="grid lg:grid-cols-2 gap-3">
+            <section class="bg-white rounded-2xl border border-slate-200 p-5">
+                <h2 class="font-bold">${esc(shelter.name)}</h2>
+                <p class="text-sm text-slate-600 mt-1">Aberto em ${formatDate(shelter.activatedAt)} · ${serviceCount} de 4 serviços ligados (alimentação, saúde, acessibilidade, apoio psicossocial).</p>
+                <ul class="mt-2">${milestones}</ul>
+            </section>
+            <section class="bg-white rounded-2xl border border-slate-200 p-5">
+                <h2 class="font-bold">Famílias</h2>
+                <ul class="mt-2">${list(families.map(family => `<strong>${esc(family.name)}</strong> · ${family.members.length} pessoas · ${esc(family.exitPath)} · pets ${family.pets || 0}<br><span class="text-slate-500">${family.members.map(member => esc(member.fullName) + " (" + esc(priorities(member).join(", ") || "sem prioridade") + ")").join(" · ")}</span>`), "Nenhuma família acolhida.")}</ul>
+            </section>
+        </div>
+        <div class="grid lg:grid-cols-2 gap-3">
+            <section class="bg-white rounded-2xl border border-slate-200 p-5">
+                <h2 class="font-bold">A caminho e lotes</h2>
+                <ul class="mt-2">${list((state.shipments || []).map(item => esc(item.description) + " · " + item.qty + " · " + esc(item.origin) + (item.receivedAt ? " · chegou" : " · a caminho")), "Nenhuma remessa.")}</ul>
+                <ul class="mt-2">${list((state.lots || []).map(lot => "Lote " + esc(lot.lotCode) + " · " + esc(lot.barcode) + " · vence " + esc(lot.expiresOn)), "Nenhum lote.")}</ul>
+            </section>
+            <section class="bg-white rounded-2xl border border-slate-200 p-5">
+                <h2 class="font-bold">Equipe e turnos</h2>
+                <ul class="mt-2">${list((state.team || []).map(person => esc(person.name) + " · " + esc(person.role)), "Ninguém na equipe.")}</ul>
+                <ul class="mt-2">${list((state.shifts || []).map(shift => esc(shift.name) + " · " + formatDate(shift.startsAt)), "Nenhum turno.")}</ul>
+            </section>
+        </div>
+        <div class="grid lg:grid-cols-2 gap-3">
+            <section class="bg-white rounded-2xl border border-slate-200 p-5">
+                <h2 class="font-bold">Ocorrências e encaminhamentos</h2>
+                <ul class="mt-2">${list((state.occurrences || []).map(item => esc(item.kind) + " · " + esc(item.text)), "Nenhuma ocorrência.")}</ul>
+                <ul class="mt-2">${list((state.referrals || []).map(item => esc(item.person) + " → " + esc(item.destination)), "Nenhum encaminhamento.")}</ul>
+            </section>
+            <section class="bg-white rounded-2xl border border-slate-200 p-5">
+                <h2 class="font-bold">Fila dos tablets</h2>
+                <ul class="mt-2">${list((state.queue || []).slice(0, 12).map(item => esc(item.entity) + " · " + esc(item.text) + " · " + (item.status === "Synced" ? "no servidor" : "ainda no tablet")), "Fila vazia.")}</ul>
+            </section>
+        </div>
+        <section class="bg-white rounded-2xl border border-slate-200 p-5">
+            <h2 class="font-bold">Lições para o próximo abrigo</h2>
+            <ul class="mt-2">${list((state.lessons || []).map(item => esc(item.note)), "Nenhuma lição registrada no tablet.")}</ul>
+        </section>`;
+}
+document.getElementById("exportJson").addEventListener("click", () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "redeabrigo-gestao.json";
+    link.click();
+    URL.revokeObjectURL(link.href);
+});
+window.addEventListener("storage", (event) => { if (event.key === KEY) render(); });
+setInterval(render, 2000);
+render();
+</script>
+</body>
+</html>

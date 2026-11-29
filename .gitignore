@@ -9,3 +9,5 @@
 *.suo
 *.userossc
 *.sln.docstates
+wwwroot/uploads/croquis/*
+!wwwroot/uploads/croquis/.gitkeep

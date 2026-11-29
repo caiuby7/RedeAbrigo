@@ -73,6 +73,7 @@ namespace RedeAbrigo.Services
             catch (Exception ex)
             {
                 await transaction.RollbackAsync();
+                ChangeTrackerCleanup.DiscardUnsaved(_context);
                 Console.WriteLine($"[Erro] CheckInMemberAsync: {ex.Message}");
                 return false;
             }
