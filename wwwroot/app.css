@@ -235,6 +235,26 @@ label.check input { width: auto; }
     text-align: center;
     z-index: 40;
 }
+.install-banner {
+    position: fixed;
+    left: 50%;
+    bottom: 88px;
+    transform: translateX(-50%);
+    width: min(440px, calc(100% - 24px));
+    display: grid;
+    gap: 10px;
+    padding: 14px 16px;
+    border-radius: 16px;
+    background: #0f172a;
+    color: #f8fafc;
+    box-shadow: 0 12px 30px rgba(15, 23, 42, .28);
+    z-index: 45;
+}
+.install-banner[hidden] { display: none !important; }
+.install-banner p { margin: 0; font-size: 14px; line-height: 1.4; }
+.install-banner .actions { display: flex; gap: 8px; justify-content: flex-end; }
+.install-banner .ghost { color: #e2e8f0; border-color: #334155; }
+.install-banner .primary { background: #2563eb; }
 @media (min-width: 960px) {
     .app { display: grid; grid-template-columns: 248px minmax(0, 1fr); grid-template-rows: auto 1fr; min-height: 100dvh; }
     .top { grid-column: 1 / -1; }

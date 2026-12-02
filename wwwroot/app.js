@@ -1791,4 +1791,46 @@ async function saveProfile(event) {
     } catch (error) { say(error.message); }
 }
 
+const installDismissKey = "redeabrigo-install-dismiss";
+let deferredInstall = null;
+
+function setupPwa() {
+    if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
+
+    const banner = document.querySelector("#install-banner");
+    const installBtn = document.querySelector("#install-btn");
+    const dismissBtn = document.querySelector("#install-dismiss");
+    if (!banner || !installBtn || !dismissBtn) return;
+
+    window.addEventListener("beforeinstallprompt", event => {
+        event.preventDefault();
+        deferredInstall = event;
+        if (!localStorage.getItem(installDismissKey)) banner.hidden = false;
+    });
+
+    window.addEventListener("appinstalled", () => {
+        deferredInstall = null;
+        banner.hidden = true;
+        localStorage.removeItem(installDismissKey);
+        say("RedeAbrigo instalado neste aparelho.");
+    });
+
+    installBtn.addEventListener("click", async () => {
+        if (!deferredInstall) return;
+        deferredInstall.prompt();
+        const choice = await deferredInstall.userChoice;
+        deferredInstall = null;
+        banner.hidden = true;
+        if (choice.outcome === "accepted") say("Instalação iniciada.");
+    });
+
+    dismissBtn.addEventListener("click", () => {
+        banner.hidden = true;
+        localStorage.setItem(installDismissKey, "1");
+    });
+}
+
+setupPwa();
 bootstrap();

@@ -4,14 +4,28 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#2563eb">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="RedeAbrigo">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="description" content="Base municipal de abrigos — operação offline-first.">
     <title>RedeAbrigo</title>
-    <link rel="icon" href="logo-whatsapp.png" type="image/png">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" href="icon-192.png" type="image/png">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
     <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
     <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
-    <link rel="stylesheet" href="app.css">
+    <link rel="stylesheet" href="app.css?v=pwa1">
 </head>
 <body>
+    <div id="install-banner" class="install-banner" hidden>
+        <p>Instale o RedeAbrigo neste aparelho para abrir offline como aplicativo.</p>
+        <div class="actions">
+            <button type="button" class="ghost" id="install-dismiss">Agora não</button>
+            <button type="button" class="primary" id="install-btn">Instalar</button>
+        </div>
+    </div>
     <section id="login-screen" class="login-screen" hidden>
         <form id="login-form" class="login-card">
             <img src="logo.svg" alt="RedeAbrigo" width="220" height="37">
@@ -64,6 +78,6 @@
     <div id="toast" class="toast" hidden></div>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
     <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
-    <script src="app.js?v=vistoria3"></script>
+    <script src="app.js?v=pwa1"></script>
 </body>
 </html>

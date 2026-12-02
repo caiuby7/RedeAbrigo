@@ -20,8 +20,10 @@ await using (var scope = app.Services.CreateAsyncScope())
     await ReferenceData.SeedAsync(db);
 }
 
+var staticProvider = new Microsoft.AspNetCore.StaticFiles.FileExtensionContentTypeProvider();
+staticProvider.Mappings[".webmanifest"] = "application/manifest+json";
 app.UseDefaultFiles();
-app.UseStaticFiles();
+app.UseStaticFiles(new StaticFileOptions { ContentTypeProvider = staticProvider });
 
 app.Use(async (context, next) =>
 {
