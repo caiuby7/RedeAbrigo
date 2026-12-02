@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#2563eb">
+    <meta name="description" content="RedeAbrigo — gestão municipal de abrigos offline-first.">
+    <title>RedeAbrigo - Gestão Humanitária Inteligente</title>
+    <link rel="icon" href="icon-192.png" type="image/png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .hero-gradient { background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%); }
+    </style>
+</head>
+<body class="bg-gray-50">
+
+    <nav class="bg-white shadow-sm sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16 items-center">
+                <div class="flex items-center shrink-0">
+                    <a href="/apresentacao.html"><img src="logo.svg" alt="RedeAbrigo" class="h-8 w-auto"></a>
+                </div>
+                <div class="hidden md:flex space-x-8 text-gray-600 font-medium">
+                    <a href="#solucao" class="hover:text-blue-600 transition">Solução</a>
+                    <a href="#tecnologia" class="hover:text-blue-600 transition">Tecnologia</a>
+                    <a href="#impacto" class="hover:text-blue-600 transition">Impacto</a>
+                </div>
+                <div class="flex items-center gap-3">
+                    <a href="/" class="bg-blue-600 text-white px-6 py-2 rounded-full font-semibold hover:bg-blue-700 transition shadow-lg">
+                        Entrar
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <header class="hero-gradient text-white py-20 px-4">
+        <div class="max-w-7xl mx-auto text-center">
+            <h1 class="text-4xl md:text-6xl font-extrabold mb-6 leading-tight">
+                Gestão Humanitária em Tempo Real, <br> <span class="text-blue-200 underline decoration-wavy">Mesmo Offline.</span>
+            </h1>
+            <p class="text-xl text-blue-100 mb-8 max-w-2xl mx-auto">
+                O RedeAbrigo é o sistema operacional de crise projetado para equipes de campo. Eficiência, dignidade e transparência na gestão de abrigos.
+            </p>
+            <div class="mb-10">
+                <a href="/" class="inline-block bg-white text-blue-700 px-8 py-3 rounded-full font-bold hover:bg-blue-50 transition shadow-lg">
+                    Acessar a base municipal
+                </a>
+            </div>
+            <div class="flex flex-col md:flex-row justify-center gap-4">
+                <div class="bg-white/10 backdrop-blur-md p-6 rounded-2xl border border-white/20">
+                    <i class="fas fa-cloud-slash text-3xl mb-4 text-blue-200"></i>
+                    <h3 class="font-bold text-lg">Offline-First</h3>
+                    <p class="text-sm text-blue-100">Funciona em áreas remotas sem internet.</p>
+                </div>
+                <div class="bg-white/10 backdrop-blur-md p-6 rounded-2xl border border-white/20">
+                    <i class="fas fa-sync text-3xl mb-4 text-blue-200"></i>
+                    <h3 class="font-bold text-lg">Sync Inteligente</h3>
+                    <p class="text-sm text-blue-100">Sincroniza automaticamente ao detectar sinal.</p>
+                </div>
+                <div class="bg-white/10 backdrop-blur-md p-6 rounded-2xl border border-white/20">
+                    <i class="fas fa-users-viewfinder text-3xl mb-4 text-blue-200"></i>
+                    <h3 class="font-bold text-lg">Foco Humano</h3>
+                    <p class="text-sm text-blue-100">Identificação rápida e gestão de necessidades.</p>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <section id="solucao" class="py-20 max-w-7xl mx-auto px-4">
+        <div class="text-center mb-16">
+            <h2 class="text-3xl font-bold text-gray-900">Por que o RedeAbrigo?</h2>
+            <div class="w-20 h-1 bg-blue-600 mx-auto mt-4"></div>
+        </div>
+        <div class="grid md:grid-cols-2 gap-12 items-center">
+            <div>
+                <img src="https://images.unsplash.com/photo-1469571486292-0ba58a3f068b?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80" alt="Abrigo" class="rounded-3xl shadow-2xl">
+            </div>
+            <div class="space-y-6">
+                <div class="flex items-start">
+                    <div class="bg-blue-100 p-3 rounded-lg mr-4">
+                        <i class="fas fa-id-card text-blue-600"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-lg">Check-in Ágil</h4>
+                        <p class="text-gray-600">Registro de famílias em segundos, com controle de necessidades especiais e triagem inicial.</p>
+                    </div>
+                </div>
+                <div class="flex items-start">
+                    <div class="bg-green-100 p-3 rounded-lg mr-4">
+                        <i class="fas fa-boxes-stacked text-green-600"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-lg">Estoque Preditivo</h4>
+                        <p class="text-gray-600">Monitoramento de insumos básicos (água, alimentos, higiene) com alertas de estoque crítico.</p>
+                    </div>
+                </div>
+                <div class="flex items-start">
+                    <div class="bg-purple-100 p-3 rounded-lg mr-4">
+                        <i class="fas fa-chart-line text-purple-600"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-lg">Dashboard de Comando</h4>
+                        <p class="text-gray-600">Visão em tempo real da ocupação e recursos para tomadas de decisão rápidas pelas autoridades.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="tecnologia" class="bg-gray-900 text-white py-20">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="text-center mb-16">
+                <h2 class="text-3xl font-bold">Arquitetura de Alta Disponibilidade</h2>
+                <p class="text-gray-400 mt-2">Construído para cenários de desastre e operação municipal.</p>
+            </div>
+            <div class="grid md:grid-cols-3 gap-8">
+                <div class="p-8 border border-gray-800 rounded-2xl hover:border-blue-500 transition">
+                    <h3 class="text-xl font-bold mb-4 text-blue-400">PWA + Campo</h3>
+                    <p class="text-gray-400 text-sm">App instalável no tablet/celular, com cache do shell e fila local de sincronização.</p>
+                </div>
+                <div class="p-8 border border-gray-800 rounded-2xl hover:border-blue-500 transition">
+                    <h3 class="text-xl font-bold mb-4 text-blue-400">SQLite + EF Core</h3>
+                    <p class="text-gray-400 text-sm">Banco local robusto com persistência garantida mesmo sem energia constante.</p>
+                </div>
+                <div class="p-8 border border-gray-800 rounded-2xl hover:border-blue-500 transition">
+                    <h3 class="text-xl font-bold mb-4 text-blue-400">SyncQueue</h3>
+                    <p class="text-gray-400 text-sm">Fila idempotente que garante que nenhum dado seja perdido durante quedas de sinal.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="impacto" class="py-20 max-w-7xl mx-auto px-4 text-center">
+        <h2 class="text-3xl font-bold text-gray-900 mb-4">Pronto para a operação municipal</h2>
+        <p class="text-gray-600 mb-8 max-w-2xl mx-auto">Cadastro, vistoria, aptidão, mapa, estoque e campo — com login por perfil e uso offline-first.</p>
+        <a href="/" class="inline-block bg-blue-600 text-white px-8 py-3 rounded-full font-bold hover:bg-blue-700 transition shadow-lg">Entrar no sistema</a>
+    </section>
+
+    <footer class="bg-white py-12 border-t">
+        <div class="max-w-7xl mx-auto px-4 text-center">
+            <div class="flex justify-center items-center mb-6">
+                <img src="logo.svg" alt="RedeAbrigo" class="h-8 w-auto shrink-0">
+            </div>
+            <p class="text-gray-500 text-sm mb-3">© 2026 RedeAbrigo - Tecnologia a serviço da vida.</p>
+            <a href="/" class="text-blue-600 font-semibold text-sm hover:underline">Ir para o login</a>
+        </div>
+    </footer>
+
+</body>
+</html>
